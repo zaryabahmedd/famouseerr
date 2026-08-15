@@ -2,7 +2,6 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
 import {
     Platform,
     Pressable,
@@ -14,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomNav } from '@/components/bottom-nav';
+import { UserAvatar } from '@/components/user-avatar';
 
 const COLORS = {
   surface: '#ffffff',
@@ -33,32 +33,12 @@ const COLORS = {
   onPrimary: '#ffffff',
 };
 
-const AVATAR_URI =
-  'https://lh3.googleusercontent.com/aida-public/AB6AXuCriDfFx-vxCPc-BDu-vC6OjNMOEL4x4eZpTMtd9Y_3DyKUCeu6U66t6l_4l-Tch5T7nqj11SCIhFsGZBGQAUvwztRMY56R0lIpcpASkYTJZxUTrTgYAG0mJ1XmJ7wZBCxdF3esqNXsqVAyRU__s-mmv18wafgZblZm14H7_MZ4aVTSRzi9Q_zBy_i0mFZHdglkZ1EJV7p_FM94XrTteIGofsE922hrtIrsmPPkKeCvnUp-WZLSoWkumo5Q-BqERje1-Ig0RiC2bQ';
-
 const SECURE_URI =
   'https://lh3.googleusercontent.com/aida-public/AB6AXuDW0zNHNA9gzm4J5YT3jsbeLmUehW_QPQ0F3eLGjvzc47tSjW4qFhyq5S3LmkAquTVn2eqi2vY4sDVmdJ2gp7jF0Qt15HcXhzpz20Ci46nDegAWOMI9nxXspGUbjJ2odJ-yHoInOoaHYGvIXKN1CQI53rub00XYyhB4y9z8Q2V4_irCk9j4ljZITV1z8sVC9HDk7VCUmthbD5qXupzLRMPHTwNCl1JXaXJNm-WlpIGFbB-kWYuky-YdiUScinHs4G6iP_0cFpn0Tw';
-
-type Method = {
-  key: string;
-  badge: string;
-  badgeColor?: string;
-  badgeIcon?: keyof typeof MaterialIcons.glyphMap;
-  title: string;
-  subtitle: string;
-};
-
-const METHODS: Method[] = [
-  { key: 'visa', badge: 'VISA', badgeColor: '#1434CB', title: '•••• 4242', subtitle: 'Expires 09/27' },
-  { key: 'mc', badge: 'MC', badgeColor: '#EB001B', title: '•••• 8821', subtitle: 'Expires 04/26' },
-  { key: 'jazz', badge: 'JZ', title: 'JazzCash', subtitle: '+92 300 1234567' },
-  { key: 'cod', badge: '', badgeIcon: 'payments', title: 'Cash on delivery', subtitle: 'Pay rider directly' },
-];
 
 export function PaymentMethods() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const [selected, setSelected] = useState('visa');
 
   return (
     <View style={styles.root}>
@@ -76,64 +56,47 @@ export function PaymentMethods() {
         </Pressable>
         <Text style={styles.headerTitle}>Payment methods</Text>
         <View style={styles.avatar}>
-          <Image source={{ uri: AVATAR_URI }} style={styles.avatarImage} contentFit="cover" />
+          <UserAvatar size={40} />
         </View>
       </View>
 
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 120 }]}
         showsVerticalScrollIndicator={false}>
-        {/* Payment list */}
+        {/* Cash on delivery is currently the only supported payment method, so it
+            is shown as a fixed active card rather than a selectable list. */}
         <View style={styles.list}>
-          {METHODS.map((m) => {
-            const isSelected = selected === m.key;
-            return (
-              <Pressable
-                key={m.key}
-                onPress={() => setSelected(m.key)}
-                style={[styles.card, isSelected && styles.cardSelected]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isSelected }}>
-                <View style={[styles.badge, isSelected ? styles.badgeSelected : styles.badgeDefault]}>
-                  {m.badgeIcon ? (
-                    <MaterialIcons name={m.badgeIcon} size={22} color={COLORS.onSurface} />
-                  ) : (
-                    <Text style={[styles.badgeText, m.badgeColor ? { color: m.badgeColor } : null]}>
-                      {m.badge}
-                    </Text>
-                  )}
-                </View>
-                <View style={styles.cardText}>
-                  <Text style={styles.cardTitle}>{m.title}</Text>
-                  <Text style={styles.cardSubtitle}>{m.subtitle}</Text>
-                </View>
-                {isSelected ? (
-                  <View style={styles.check}>
-                    <MaterialIcons name="check" size={16} color={COLORS.onPrimaryContainer} />
-                  </View>
-                ) : null}
-              </Pressable>
-            );
-          })}
+          <View style={[styles.card, styles.cardSelected]}>
+            <View style={[styles.badge, styles.badgeSelected]}>
+              <MaterialIcons name="payments" size={22} color={COLORS.onSurface} />
+            </View>
+            <View style={styles.cardText}>
+              <Text style={styles.cardTitle}>Cash on delivery</Text>
+              <Text style={styles.cardSubtitle}>Pay the rider directly when your parcel arrives</Text>
+            </View>
+            <View style={styles.check}>
+              <MaterialIcons name="check" size={16} color={COLORS.onPrimaryContainer} />
+            </View>
+          </View>
 
-          {/* Add new card */}
-          <Pressable
-            onPress={() => router.push('/add-card')}
-            style={({ pressed }) => [styles.addCard, pressed && styles.addCardPressed]}
-            accessibilityRole="button">
-            <Text style={styles.addCardText}>+ Add new card</Text>
-          </Pressable>
+          <View style={styles.note}>
+            <MaterialIcons name="info-outline" size={18} color={COLORS.onSurfaceVariant} />
+            <Text style={styles.noteText}>
+              Cash on delivery is the only payment method available right now. More options are
+              coming soon.
+            </Text>
+          </View>
         </View>
 
-        {/* Secure transactions */}
+        {/* How it works */}
         <View style={styles.secureSection}>
-          <Text style={styles.secureTitle}>Secure Transactions</Text>
+          <Text style={styles.secureTitle}>How it works</Text>
           <View style={styles.secureImageWrap}>
             <Image source={{ uri: SECURE_URI }} style={styles.secureImage} contentFit="cover" />
           </View>
           <Text style={styles.secureBody}>
-            Your payment security is our priority. All transactions are encrypted and processed
-            through our high-speed global logistics network for maximum reliability.
+            Pay in cash when your parcel is handed over. Please keep the exact fare ready for the
+            rider — the amount shown at checkout is the final price, with no extra charges.
           </Text>
         </View>
       </ScrollView>
@@ -220,17 +183,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: 16,
   },
-  badgeDefault: {
-    backgroundColor: COLORS.surfaceContainerHigh,
-  },
   badgeSelected: {
     backgroundColor: COLORS.surfaceLowest,
-  },
-  badgeText: {
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: -0.5,
-    color: COLORS.onSurface,
   },
   cardText: {
     flex: 1,
@@ -257,26 +211,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  addCard: {
-    marginTop: 4,
+  note: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 16,
+    alignItems: 'flex-start',
+    gap: 10,
+    padding: 14,
     borderRadius: 12,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: COLORS.primaryContainer,
-    backgroundColor: 'rgba(253, 224, 71, 0.1)',
+    backgroundColor: COLORS.surfaceContainerLow,
   },
-  addCardPressed: {
-    backgroundColor: 'rgba(253, 224, 71, 0.2)',
-  },
-  addCardText: {
-    fontSize: 14,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    color: COLORS.primary,
+  noteText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    color: COLORS.onSurfaceVariant,
   },
   secureSection: {
     marginTop: 48,

@@ -1,6 +1,5 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
@@ -15,7 +14,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const AVATAR_URI = 'https://randomuser.me/api/portraits/men/75.jpg';
+import { RiderAvatar } from '@/components/rider-avatar';
+import { riderDisplayName, useRider } from '@/hooks/use-rider';
 
 const COLORS = {
   surface: '#ffffff',
@@ -52,6 +52,8 @@ const QUICK = ['On my way!', 'Please wait', 'Call me', 'Thank you'];
 export function Chat() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const params = useLocalSearchParams<{ riderId?: string }>();
+  const { rider } = useRider(typeof params.riderId === 'string' ? params.riderId : null);
   const [messages, setMessages] = useState<Message[]>(INITIAL);
   const [draft, setDraft] = useState('');
 
@@ -82,14 +84,18 @@ export function Chat() {
           <MaterialIcons name="arrow-back" size={24} color={COLORS.onSurface} />
         </Pressable>
         <View style={styles.headerInfo}>
-          <Image source={{ uri: AVATAR_URI }} style={styles.headerAvatar} contentFit="cover" />
+          <View style={styles.headerAvatar}>
+            <RiderAvatar size={40} avatarUrl={rider?.avatar_url} fullName={rider?.full_name} />
+          </View>
           <View>
-            <Text style={styles.headerName}>Rashid Ahmed</Text>
-            <Text style={styles.headerStatus}>Online · Your rider</Text>
+            <Text style={styles.headerName}>{riderDisplayName(rider)}</Text>
+            <Text style={styles.headerStatus}>Your rider</Text>
           </View>
         </View>
         <Pressable
-          onPress={() => router.push('/call')}
+          onPress={() =>
+            router.push({ pathname: '/call', params: rider?.id ? { riderId: rider.id } : {} })
+          }
           hitSlop={10}
           style={styles.iconButton}
           accessibilityRole="button"

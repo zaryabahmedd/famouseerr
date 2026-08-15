@@ -1,6 +1,6 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
@@ -15,6 +15,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { RiderAvatar } from '@/components/rider-avatar';
+import { useDeliveryStatus } from '@/hooks/use-delivery-status';
+import { riderDisplayName, useRider } from '@/hooks/use-rider';
+
 const COLORS = {
   surface: '#ffffff',
   surfaceLowest: '#ffffff',
@@ -27,7 +31,6 @@ const COLORS = {
   onPrimaryContainer: '#726300',
 };
 
-const AVATAR_URI = 'https://randomuser.me/api/portraits/men/75.jpg';
 
 type SummaryRow = {
   label: string;
@@ -44,6 +47,10 @@ const SUMMARY: SummaryRow[] = [
 export function DeliverySuccess() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const params = useLocalSearchParams<{ deliveryId?: string }>();
+  const deliveryId = typeof params.deliveryId === 'string' ? params.deliveryId : null;
+  const { delivery } = useDeliveryStatus(deliveryId);
+  const { rider } = useRider(delivery?.rider_id);
   const [rating, setRating] = useState(0);
 
   return (
@@ -99,10 +106,12 @@ export function DeliverySuccess() {
         {/* Rider section */}
         <View style={styles.card}>
           <View style={styles.riderRow}>
-            <Image source={{ uri: AVATAR_URI }} style={styles.avatar} contentFit="cover" />
+            <View style={styles.avatar}>
+              <RiderAvatar size={56} avatarUrl={rider?.avatar_url} fullName={rider?.full_name} />
+            </View>
             <View>
-              <Text style={styles.riderName}>Rashid Ahmed</Text>
-              <Text style={styles.riderRole}>FAMO Prime Rider</Text>
+              <Text style={styles.riderName}>{riderDisplayName(rider)}</Text>
+              <Text style={styles.riderRole}>Your rider</Text>
             </View>
           </View>
           <View style={styles.ratingSection}>

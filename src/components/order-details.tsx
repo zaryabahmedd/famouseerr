@@ -1,5 +1,5 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
     Platform,
@@ -11,6 +11,9 @@ import {
     View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useDeliveryStatus } from '@/hooks/use-delivery-status';
+import { riderDisplayName, riderVehicleLabel, useRider } from '@/hooks/use-rider';
 
 const COLORS = {
   surface: '#ffffff',
@@ -51,6 +54,11 @@ const FARE: { label: string; value: string }[] = [
 export function OrderDetails() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const params = useLocalSearchParams<{ deliveryId?: string }>();
+  const deliveryId = typeof params.deliveryId === 'string' ? params.deliveryId : null;
+  const { delivery } = useDeliveryStatus(deliveryId);
+  const { rider } = useRider(delivery?.rider_id);
+  const vehicleLabel = riderVehicleLabel(rider);
 
   return (
     <View style={styles.root}>
@@ -140,11 +148,13 @@ export function OrderDetails() {
             <MaterialIcons name="two-wheeler" size={24} color={COLORS.primary} />
           </View>
           <View style={styles.riderText}>
-            <Text style={styles.riderName}>Rashid Ahmed</Text>
-            <Text style={styles.riderMeta}>Electric Scooter · 4.9★</Text>
+            <Text style={styles.riderName}>{riderDisplayName(rider)}</Text>
+            {vehicleLabel ? <Text style={styles.riderMeta}>{vehicleLabel}</Text> : null}
           </View>
           <Pressable
-            onPress={() => router.push('/chat')}
+            onPress={() =>
+              router.push({ pathname: '/chat', params: rider?.id ? { riderId: rider.id } : {} })
+            }
             style={styles.riderBtn}
             accessibilityRole="button"
             accessibilityLabel="Message rider">

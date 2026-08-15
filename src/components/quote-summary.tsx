@@ -262,19 +262,19 @@ export function QuoteSummary() {
           </Pressable>
         </View>
 
-        {/* Payment method */}
-        <Pressable
-          onPress={() => router.push('/payment-methods')}
-          style={({ pressed }) => [styles.payment, pressed && styles.paymentPressed]}
-          accessibilityRole="button">
+        {/* Payment method — cash on delivery is the only option, so this is a
+            static summary row rather than a link to a picker. */}
+        <View style={styles.payment}>
           <View style={styles.paymentLeft}>
             <View style={styles.paymentIcon}>
-              <MaterialIcons name="credit-card" size={24} color={COLORS.onSurface} />
+              <MaterialIcons name="payments" size={24} color={COLORS.onSurface} />
             </View>
-            <Text style={styles.paymentText}>Visa •••• 4242</Text>
+            <View style={styles.paymentTextWrap}>
+              <Text style={styles.paymentText}>Cash on delivery</Text>
+              <Text style={styles.paymentHint}>Pay the rider when your parcel arrives</Text>
+            </View>
           </View>
-          <MaterialIcons name="chevron-right" size={24} color={COLORS.outline} />
-        </Pressable>
+        </View>
 
         {/* Bottom action */}
         {error ? (
@@ -289,7 +289,7 @@ export function QuoteSummary() {
           ]}
           accessibilityRole="button">
           <Text style={styles.confirmText}>
-            {submitting ? 'Creating request…' : `Confirm & Pay · ${priceLabel}`}
+            {submitting ? 'Creating request…' : `Confirm order · ${priceLabel}`}
           </Text>
         </Pressable>
       </ScrollView>
@@ -503,9 +503,6 @@ const styles = StyleSheet.create({
     borderColor: COLORS.outlineVariant,
     backgroundColor: COLORS.surface,
   },
-  paymentPressed: {
-    backgroundColor: COLORS.surfaceContainerLow,
-  },
   paymentLeft: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -519,10 +516,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  paymentTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
   paymentText: {
     fontSize: 16,
     fontWeight: '600',
     color: COLORS.onSurface,
+  },
+  paymentHint: {
+    fontSize: 13,
+    color: COLORS.onSurfaceVariant,
   },
   confirm: {
     height: 56,

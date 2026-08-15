@@ -15,9 +15,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomNav } from '@/components/bottom-nav';
+import { UserAvatar } from '@/components/user-avatar';
 import { useDraftOrder } from '@/hooks/use-draft-order';
 
-const AVATAR_URI = 'https://randomuser.me/api/portraits/men/32.jpg';
 
 const COLORS = {
   surface: '#ffffff',
@@ -84,7 +84,7 @@ export function Schedule() {
           />
         </View>
         <View style={styles.avatarWrap}>
-          <Image source={{ uri: AVATAR_URI }} style={styles.avatar} contentFit="cover" />
+          <UserAvatar size={40} />
         </View>
       </View>
 

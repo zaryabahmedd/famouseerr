@@ -1,5 +1,4 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -14,7 +13,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { RiderAvatar } from '@/components/rider-avatar';
 import { useDeliveryStatus } from '@/hooks/use-delivery-status';
+import { riderDisplayName, riderVehicleLabel, useRider } from '@/hooks/use-rider';
 import { useRiderTracking } from '@/hooks/use-rider-tracking';
 
 import { TrackingMap } from './tracking-map';
@@ -31,7 +32,6 @@ const COLORS = {
   border: '#F3F4F6',
 };
 
-const AVATAR_URI = 'https://randomuser.me/api/portraits/men/75.jpg';
 
 const TAGS = ['Electronics', 'M · 5.5kg', '₦566'];
 
@@ -51,10 +51,10 @@ export function LiveTracking() {
   const paramRiderId =
     typeof params.riderId === 'string' && params.riderId ? params.riderId : null;
   const { delivery } = useDeliveryStatus(deliveryId);
-  const { position, live } = useRiderTracking(
-    deliveryId,
-    paramRiderId ?? delivery?.rider_id ?? null,
-  );
+  const riderId = paramRiderId ?? delivery?.rider_id ?? null;
+  const { position, live } = useRiderTracking(deliveryId, riderId);
+  const { rider } = useRider(riderId);
+  const vehicleLabel = riderVehicleLabel(rider);
 
   // React to status changes that mean the current rider is no longer assigned.
   useEffect(() => {
@@ -98,7 +98,12 @@ export function LiveTracking() {
           <MaterialIcons name="arrow-back" size={24} color={COLORS.famoText} />
         </Pressable>
         <Pressable
-          onPress={() => router.push('/delivery-success')}
+          onPress={() =>
+            router.push({
+              pathname: '/delivery-success',
+              params: deliveryId ? { deliveryId } : {},
+            })
+          }
           style={styles.statusPill}
           accessibilityRole="button"
           accessibilityLabel="Delivery status">
@@ -138,28 +143,30 @@ export function LiveTracking() {
         <View style={styles.profileRow}>
           <View style={styles.profileLeft}>
             <View style={styles.avatarWrap}>
-              <Image source={{ uri: AVATAR_URI }} style={styles.avatar} contentFit="cover" />
+              <View style={styles.avatar}>
+                <RiderAvatar size={48} avatarUrl={rider?.avatar_url} fullName={rider?.full_name} />
+              </View>
               <View style={styles.onlineDot} />
             </View>
             <View>
-              <Text style={styles.riderName}>Rashid Ahmed</Text>
-              <View style={styles.ratingRow}>
-                <MaterialIcons name="star" size={16} color={COLORS.famoYellow} />
-                <Text style={styles.ratingValue}>4.9</Text>
-                <Text style={styles.ratingTrips}>• 1,284 trips</Text>
-              </View>
+              <Text style={styles.riderName}>{riderDisplayName(rider)}</Text>
+              {vehicleLabel ? <Text style={styles.riderVehicle}>{vehicleLabel}</Text> : null}
             </View>
           </View>
           <View style={styles.commActions}>
             <Pressable
-              onPress={() => router.push('/call')}
+              onPress={() =>
+                router.push({ pathname: '/call', params: riderId ? { riderId } : {} })
+              }
               style={({ pressed }) => [styles.commBtn, pressed && styles.pressed]}
               accessibilityRole="button"
               accessibilityLabel="Call rider">
               <MaterialIcons name="call" size={20} color={COLORS.famoText} />
             </Pressable>
             <Pressable
-              onPress={() => router.push('/chat')}
+              onPress={() =>
+                router.push({ pathname: '/chat', params: riderId ? { riderId } : {} })
+              }
               style={({ pressed }) => [styles.commBtn, pressed && styles.pressed]}
               accessibilityRole="button"
               accessibilityLabel="Message rider">
@@ -319,21 +326,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.famoText,
   },
-  ratingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    marginTop: 2,
-  },
-  ratingValue: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: COLORS.famoText,
-  },
-  ratingTrips: {
-    fontSize: 12,
+  riderVehicle: {
+    fontSize: 13,
     color: COLORS.textFaint,
-    marginLeft: 4,
+    marginTop: 2,
   },
   commActions: {
     flexDirection: 'row',

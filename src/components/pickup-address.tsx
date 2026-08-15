@@ -36,6 +36,7 @@ const COLORS = {
   onPrimaryFixed: '#211b00',
   pickup: '#1f7a3d',
   pickupContainer: '#c8f0d4',
+  error: '#ba1a1a',
 };
 
 type SavedPlace = {
@@ -54,13 +55,14 @@ export function PickupAddress() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { pickup, setPickup, updatePickup } = useDraftOrder();
-  // Two independent autocomplete fields: a city (coarse, pans the map) and the
-  // precise address (geocoded, reveals the fine-tune pin option).
-  const citySearch = usePlaceSearch();
+  // A single autocomplete field for the complete pickup address: it drives the
+  // map, the geocoding, and the fine-tune pin.
   const addressSearch = usePlaceSearch(pickup?.address ?? '');
   const [name, setName] = useState(pickup?.contactName ?? '');
   const [phone, setPhone] = useState(pickup?.contactPhone ?? '');
   const [notes, setNotes] = useState(pickup?.notes ?? '');
+  // Set once Continue is pressed so errors only appear after a submit attempt.
+  const [showErrors, setShowErrors] = useState(false);
 
   // What the map is currently centered on, and how tightly it is zoomed.
   const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | null>(
@@ -71,9 +73,13 @@ export function PickupAddress() {
   // option so it only appears after the map has navigated to the address.
   const [addressResolved, setAddressResolved] = useState(!!pickup);
 
-  // The Continue button is always enabled; handleContinue resolves any missing
-  // location via geocoding/map pin before advancing.
-  const canContinue = true;
+  // Address, sender name and phone are all required; pickup instructions stay
+  // optional. A location counts as set once an address is typed or the map pin
+  // has been placed.
+  const hasAddress = addressSearch.query.trim().length > 0 || !!mapCenter;
+  const hasName = name.trim().length > 0;
+  const hasPhone = phone.trim().length > 0;
+  const canContinue = hasAddress && hasName && hasPhone;
 
   const openMapPicker = () => {
     router.push({
@@ -86,10 +92,10 @@ export function PickupAddress() {
     });
   };
 
-  // City selected -> set it as the pickup location and move the map there. The
-  // user can fine-tune the exact spot with the map pin ("Move on map").
-  const handleCitySelect = async (placeId: string, description: string) => {
-    const place = await citySearch.select({
+  // Address selected -> set it as the pickup location and zoom the map to it.
+  // The user can still fine-tune the exact spot with the map pin.
+  const handleAddressSelect = async (placeId: string, description: string) => {
+    const place = await addressSearch.select({
       place_id: placeId,
       description,
       main_text: description,
@@ -98,7 +104,7 @@ export function PickupAddress() {
     if (place) {
       setPickup(place);
       setMapCenter({ lat: place.lat, lng: place.lng });
-      setMapSpan(0.05);
+      setMapSpan(0.01);
       setAddressResolved(true);
     }
   };
@@ -140,30 +146,43 @@ export function PickupAddress() {
     setAddressResolved(true);
   };
 
-  // Auto-geocode the typed city so the map and the draft pickup location stay in
-  // sync even if the user types without tapping a suggestion.
-  const lastCityGeocode = useRef('');
+  // Auto-geocode the typed address so the map and the draft pickup location stay
+  // in sync even if the user types without tapping a suggestion.
+  const lastAddressGeocode = useRef('');
   useEffect(() => {
-    const q = citySearch.query.trim();
-    if (q.length < 3 || q === lastCityGeocode.current) return;
+    const q = addressSearch.query.trim();
+    if (q.length < 3 || q === lastAddressGeocode.current) return;
     const t = setTimeout(() => {
-      lastCityGeocode.current = q;
+      lastAddressGeocode.current = q;
       geocodeAddress(q)
         .then((place) => {
           if (place?.lat != null) {
             setPickup({ address: place.address || q, lat: place.lat, lng: place.lng });
             setMapCenter({ lat: place.lat, lng: place.lng });
-            setMapSpan(0.05);
+            setMapSpan(0.01);
             setAddressResolved(true);
           }
         })
         .catch(() => {});
     }, 700);
     return () => clearTimeout(t);
-  }, [citySearch.query]);
+  }, [addressSearch.query]);
+
+  // Wipes the address field and its suggestion list in one tap. The geocode ref
+  // is reset so retyping the same address still re-triggers the effect above.
+  const handleClearAddress = () => {
+    addressSearch.setQuery('');
+    addressSearch.clear();
+    lastAddressGeocode.current = '';
+  };
 
   const handleContinue = async () => {
-    // Fall back to the map center if the user only moved the pin without a city.
+    if (!canContinue) {
+      setShowErrors(true);
+      return;
+    }
+
+    // Fall back to the map center if the user only moved the pin without typing.
     if (!pickup && mapCenter) {
       setPickup({
         address: `Pinned location (${mapCenter.lat.toFixed(5)}, ${mapCenter.lng.toFixed(5)})`,
@@ -238,31 +257,46 @@ export function PickupAddress() {
           ))}
         </ScrollView>
 
-        {/* City */}
-        <Text style={styles.sectionTitle}>Enter City (Pickup Location)</Text>
-        <View style={styles.field}>
-          <MaterialIcons name="location-city" size={20} color={COLORS.pickup} />
+        {/* Address */}
+        <Text style={styles.sectionTitle}>
+          Pickup address <Text style={styles.required}>*</Text>
+        </Text>
+        <View style={[styles.field, showErrors && !hasAddress && styles.fieldError]}>
+          <MaterialIcons name="location-on" size={20} color={COLORS.pickup} />
           <TextInput
-            value={citySearch.query}
-            onChangeText={citySearch.onChangeText}
-            placeholder="Search city"
+            value={addressSearch.query}
+            onChangeText={addressSearch.onChangeText}
+            placeholder="Enter your complete address"
             placeholderTextColor={COLORS.outline}
             style={styles.input}
           />
-          {citySearch.loading ? <ActivityIndicator size="small" color={COLORS.primary} /> : null}
+          {addressSearch.loading ? <ActivityIndicator size="small" color={COLORS.primary} /> : null}
+          {addressSearch.query.length > 0 ? (
+            <Pressable
+              onPress={handleClearAddress}
+              hitSlop={10}
+              style={({ pressed }) => [styles.clearBtn, pressed && styles.clearBtnPressed]}
+              accessibilityRole="button"
+              accessibilityLabel="Clear address">
+              <MaterialIcons name="close" size={18} color={COLORS.onSurfaceVariant} />
+            </Pressable>
+          ) : null}
         </View>
-        {citySearch.unavailable ? (
-          <Text style={styles.hint}>City search is temporarily unavailable.</Text>
+        {showErrors && !hasAddress ? (
+          <Text style={styles.errorText}>Please enter the pickup address.</Text>
         ) : null}
-        {citySearch.predictions.length > 0 ? (
+        {addressSearch.unavailable ? (
+          <Text style={styles.hint}>Address search is temporarily unavailable.</Text>
+        ) : null}
+        {addressSearch.predictions.length > 0 ? (
           <View style={styles.suggestions}>
-            {citySearch.predictions.map((p) => (
+            {addressSearch.predictions.map((p) => (
               <Pressable
                 key={p.place_id}
-                onPress={() => handleCitySelect(p.place_id, p.description)}
+                onPress={() => handleAddressSelect(p.place_id, p.description)}
                 style={({ pressed }) => [styles.suggestion, pressed && styles.suggestionPressed]}
                 accessibilityRole="button">
-                <MaterialIcons name="location-city" size={18} color={COLORS.outline} />
+                <MaterialIcons name="location-on" size={18} color={COLORS.outline} />
                 <View style={styles.suggestionText}>
                   <Text style={styles.suggestionMain} numberOfLines={1}>
                     {p.main_text || p.description}
@@ -279,8 +313,10 @@ export function PickupAddress() {
         ) : null}
 
         {/* Sender contact */}
-        <Text style={styles.sectionTitle}>Sender details</Text>
-        <View style={styles.field}>
+        <Text style={styles.sectionTitle}>
+          Sender details <Text style={styles.required}>*</Text>
+        </Text>
+        <View style={[styles.field, showErrors && !hasName && styles.fieldError]}>
           <MaterialIcons name="person" size={20} color={COLORS.outline} />
           <TextInput
             value={name}
@@ -290,7 +326,10 @@ export function PickupAddress() {
             style={styles.input}
           />
         </View>
-        <View style={styles.field}>
+        {showErrors && !hasName ? (
+          <Text style={styles.errorText}>Please enter the sender name.</Text>
+        ) : null}
+        <View style={[styles.field, showErrors && !hasPhone && styles.fieldError]}>
           <MaterialIcons name="call" size={20} color={COLORS.outline} />
           <TextInput
             value={phone}
@@ -301,9 +340,12 @@ export function PickupAddress() {
             style={styles.input}
           />
         </View>
+        {showErrors && !hasPhone ? (
+          <Text style={styles.errorText}>Please enter the sender phone number.</Text>
+        ) : null}
 
         {/* Notes */}
-        <Text style={styles.sectionTitle}>Pickup instructions</Text>
+        <Text style={styles.sectionTitle}>Pickup instructions (optional)</Text>
         <View style={[styles.field, styles.fieldNote]}>
           <TextInput
             value={notes}
@@ -494,6 +536,19 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     minHeight: 88,
   },
+  fieldError: {
+    borderColor: COLORS.error,
+  },
+  required: {
+    color: COLORS.error,
+  },
+  errorText: {
+    fontSize: 13,
+    color: COLORS.error,
+    paddingHorizontal: 4,
+    marginTop: -6,
+    marginBottom: 12,
+  },
   hint: {
     fontSize: 13,
     color: COLORS.outline,
@@ -542,6 +597,17 @@ const styles = StyleSheet.create({
   inputNote: {
     textAlignVertical: 'top',
     paddingTop: 4,
+  },
+  clearBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.surfaceContainerHigh,
+  },
+  clearBtnPressed: {
+    opacity: 0.6,
   },
   footer: {
     paddingHorizontal: 20,

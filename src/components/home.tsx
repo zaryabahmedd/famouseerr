@@ -16,8 +16,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomNav } from '@/components/bottom-nav';
 import { Sidebar } from '@/components/sidebar';
+import { UserAvatar } from '@/components/user-avatar';
+import { useProfile } from '@/hooks/use-profile';
 
-const AVATAR_URI = 'https://randomuser.me/api/portraits/men/32.jpg';
 const RIDER_AVATAR_URI = 'https://randomuser.me/api/portraits/men/75.jpg';
 const BANNER_URI =
   'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=900&q=70';
@@ -85,6 +86,11 @@ export function Home() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { profile } = useProfile();
+
+  // Greet with the first name only; falls back to a bare "Hello" until the
+  // profile loads or if the user has not set a name yet.
+  const firstName = profile?.full_name?.trim().split(/\s+/)[0] ?? '';
 
   return (
     <View style={styles.root}>
@@ -108,10 +114,14 @@ export function Home() {
             style={styles.avatarRing}
             accessibilityRole="button"
             accessibilityLabel="Open menu">
-            <Image source={{ uri: AVATAR_URI }} style={styles.avatar} contentFit="cover" />
+            <View style={styles.avatar}>
+              <UserAvatar size={36} avatarUrl={profile?.avatar_url} fullName={profile?.full_name} />
+            </View>
           </Pressable>
           <View>
-            <Text style={styles.greeting}>Hello, Ahmed</Text>
+            <Text style={styles.greeting}>
+              {firstName ? `Hello, ${firstName}` : 'Hello'}
+            </Text>
             <Text style={styles.greetingSub}>Where shall we deliver today?</Text>
           </View>
         </View>
@@ -187,7 +197,7 @@ export function Home() {
               </View>
               <View style={styles.deliveryInfo}>
                 <Text style={styles.deliveryTitle}>DHA Phase 5 → Gulberg</Text>
-                <Text style={styles.deliverySub}>Rashid · Electric Scooter · 4.9★</Text>
+                <Text style={styles.deliverySub}>Rashid · Electric Bike · 4.9★</Text>
               </View>
             </View>
             <Pressable
@@ -263,6 +273,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: COLORS.surfaceContainerHigh,
     overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   greeting: {
     fontSize: 20,

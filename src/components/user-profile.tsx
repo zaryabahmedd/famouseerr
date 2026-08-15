@@ -15,9 +15,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomNav } from '@/components/bottom-nav';
+import { UserAvatar } from '@/components/user-avatar';
 import { useProfile } from '@/hooks/use-profile';
 
-const AVATAR_FALLBACK = 'https://randomuser.me/api/portraits/lego/1.jpg';
 
 const COLORS = {
   surface: '#ffffff',
@@ -70,7 +70,6 @@ export function UserProfile() {
   );
 
   const displayName = profile?.full_name?.trim() || 'Your profile';
-  const avatarUri = profile?.avatar_url ?? AVATAR_FALLBACK;
 
   return (
     <View style={styles.root}>
@@ -108,7 +107,9 @@ export function UserProfile() {
         {/* Profile header */}
         <View style={styles.profile}>
           <View style={styles.avatarRing}>
-            <Image source={{ uri: avatarUri }} style={styles.avatar} contentFit="cover" />
+            <View style={styles.avatar}>
+              <UserAvatar size={112} avatarUrl={profile?.avatar_url} fullName={profile?.full_name} />
+            </View>
           </View>
           <Text style={styles.name}>{displayName}</Text>
           <View style={styles.metaRow}>
@@ -228,6 +229,9 @@ const styles = StyleSheet.create({
   avatar: {
     flex: 1,
     borderRadius: 999,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: COLORS.surfaceContainerHigh,
   },
   name: {

@@ -13,7 +13,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { RiderAvatar } from '@/components/rider-avatar';
 import { useDeliveryStatus } from '@/hooks/use-delivery-status';
+import { riderDisplayName, riderVehicleLabel, useRider } from '@/hooks/use-rider';
 
 
 const COLORS = {
@@ -31,8 +33,6 @@ const COLORS = {
   onPrimaryContainer: '#726300',
 };
 
-const AVATAR_URI = 'https://randomuser.me/api/portraits/men/75.jpg';
-const STAR_COLOR = '#FFD700';
 
 export function RiderAssigned() {
   const insets = useSafeAreaInsets();
@@ -40,6 +40,11 @@ export function RiderAssigned() {
   const params = useLocalSearchParams<{ deliveryId?: string; riderId?: string }>();
   const deliveryId = typeof params.deliveryId === 'string' ? params.deliveryId : null;
   const { delivery } = useDeliveryStatus(deliveryId);
+  // The riderId param is available immediately on navigation; the delivery row
+  // is the source of truth once it loads.
+  const paramRiderId = typeof params.riderId === 'string' ? params.riderId : null;
+  const { rider } = useRider(delivery?.rider_id ?? paramRiderId);
+  const vehicleLabel = riderVehicleLabel(rider);
 
   // React to status changes that mean this rider is no longer assigned.
   useEffect(() => {
@@ -84,46 +89,48 @@ export function RiderAssigned() {
         {/* Profile */}
         <View style={styles.profile}>
           <View style={styles.avatarRing}>
-            <Image source={{ uri: AVATAR_URI }} style={styles.avatar} contentFit="cover" />
-          </View>
-          <Text style={styles.name}>Rashid Ahmed</Text>
-          <View style={styles.ratingRow}>
-            <View style={styles.stars}>
-              {Array.from({ length: 5 }).map((_, i) => (
-                <MaterialIcons key={i} name="star" size={20} color={STAR_COLOR} />
-              ))}
+            <View style={styles.avatar}>
+              <RiderAvatar size={96} avatarUrl={rider?.avatar_url} fullName={rider?.full_name} />
             </View>
-            <Text style={styles.ratingText}>4.9 · 1,284 trips</Text>
           </View>
+          <Text style={styles.name}>{riderDisplayName(rider)}</Text>
         </View>
 
         {/* Vehicle info card */}
-        <View style={styles.vehicleCard}>
-          <View style={styles.vehicleLeft}>
-            <View style={styles.vehicleIcon}>
-              <MaterialIcons name="electric-moped" size={28} color={COLORS.primary} />
-            </View>
-            <View>
-              <Text style={styles.vehicleTitle}>Electric Scooter</Text>
-              <Text style={styles.vehicleSub}>Plate · FAMO-EV-214</Text>
+        {vehicleLabel ? (
+          <View style={styles.vehicleCard}>
+            <View style={styles.vehicleLeft}>
+              <View style={styles.vehicleIcon}>
+                <MaterialIcons name="electric-moped" size={28} color={COLORS.primary} />
+              </View>
+              <View>
+                <Text style={styles.vehicleTitle}>{vehicleLabel}</Text>
+              </View>
             </View>
           </View>
-          <View style={styles.etaBadge}>
-            <Text style={styles.etaText}>ETA 4 min</Text>
-          </View>
-        </View>
+        ) : null}
 
         {/* Communication actions */}
         <View style={styles.actions}>
           <Pressable
-            onPress={() => router.push('/call')}
+            onPress={() =>
+              router.push({
+                pathname: '/call',
+                params: rider?.id ? { riderId: rider.id } : {},
+              })
+            }
             style={({ pressed }) => [styles.actionBtn, pressed && styles.actionBtnPressed]}
             accessibilityRole="button"
             accessibilityLabel="Call rider">
             <MaterialIcons name="call" size={24} color={COLORS.onSurface} />
           </Pressable>
           <Pressable
-            onPress={() => router.push('/chat')}
+            onPress={() =>
+              router.push({
+                pathname: '/chat',
+                params: rider?.id ? { riderId: rider.id } : {},
+              })
+            }
             style={({ pressed }) => [styles.actionBtn, pressed && styles.actionBtnPressed]}
             accessibilityRole="button"
             accessibilityLabel="Message rider">

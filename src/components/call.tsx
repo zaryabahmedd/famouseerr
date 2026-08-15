@@ -1,6 +1,5 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -12,7 +11,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const AVATAR_URI = 'https://randomuser.me/api/portraits/men/75.jpg';
+import { RiderAvatar } from '@/components/rider-avatar';
+import { riderDisplayName, useRider } from '@/hooks/use-rider';
 
 const COLORS = {
   bg: '#1b1b1e',
@@ -34,6 +34,8 @@ function fmt(total: number) {
 export function Call() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const params = useLocalSearchParams<{ riderId?: string }>();
+  const { rider } = useRider(typeof params.riderId === 'string' ? params.riderId : null);
   const [seconds, setSeconds] = useState(0);
   const [muted, setMuted] = useState(false);
   const [speaker, setSpeaker] = useState(false);
@@ -53,9 +55,11 @@ export function Call() {
       {/* Caller */}
       <View style={styles.callerBlock}>
         <View style={styles.avatarRing}>
-          <Image source={{ uri: AVATAR_URI }} style={styles.avatar} contentFit="cover" />
+          <View style={styles.avatar}>
+            <RiderAvatar size={128} avatarUrl={rider?.avatar_url} fullName={rider?.full_name} />
+          </View>
         </View>
-        <Text style={styles.name}>Rashid Ahmed</Text>
+        <Text style={styles.name}>{riderDisplayName(rider)}</Text>
         <Text style={styles.role}>Your rider</Text>
         <View style={styles.statusPill}>
           <View style={styles.statusDot} />

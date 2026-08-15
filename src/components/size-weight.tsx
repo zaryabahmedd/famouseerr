@@ -36,29 +36,29 @@ type Size = {
   key: string;
   label: string;
   limit: string;
+  // Weight billed for this size, in kg. The size chips are the only weight
+  // input, so the fare uses each bracket's upper limit.
+  weight: number;
 };
 
 const SIZES: Size[] = [
-  { key: 's', label: 'S', limit: '≤ 2kg' },
-  { key: 'm', label: 'M', limit: '≤ 8kg' },
-  { key: 'l', label: 'L', limit: '≤ 20kg' },
-  { key: 'xl', label: 'XL', limit: '≤ 50kg' },
+  { key: 's', label: 'S', limit: '≤ 2kg', weight: 2 },
+  { key: 'm', label: 'M', limit: '≤ 8kg', weight: 8 },
+  { key: 'l', label: 'L', limit: '≤ 20kg', weight: 20 },
+  { key: 'xl', label: 'XL', limit: '≤ 50kg', weight: 50 },
 ];
 
-const MIN_WEIGHT = 0.5;
-const MAX_WEIGHT = 50;
-const STEP = 0.5;
+const DEFAULT_WEIGHT = 8;
 
 export function SizeWeight() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { size: draftSize, weight: draftWeight, specialInstructions, setPackage } = useDraftOrder();
+  const { size: draftSize, specialInstructions, setPackage } = useDraftOrder();
   const [size, setSize] = useState(draftSize);
-  const [weight, setWeight] = useState(draftWeight);
   const [instructions, setInstructions] = useState(specialInstructions);
 
-  const decrement = () => setWeight((w) => Math.max(MIN_WEIGHT, +(w - STEP).toFixed(1)));
-  const increment = () => setWeight((w) => Math.min(MAX_WEIGHT, +(w + STEP).toFixed(1)));
+  // The chosen size bracket is the only weight input on this screen.
+  const weight = SIZES.find((s) => s.key === size)?.weight ?? DEFAULT_WEIGHT;
 
   const handleContinue = () => {
     setPackage(size, weight, instructions.trim());
@@ -106,7 +106,8 @@ export function SizeWeight() {
           />
         </View>
 
-        {/* Size selector */}
+        {/* Size selector — the chosen bracket also sets the billed weight */}
+        <Text style={styles.sectionLabel}>PACKAGE SIZE</Text>
         <View style={styles.sizeGrid}>
           {SIZES.map((item) => {
             const isSelected = size === item.key;
@@ -126,36 +127,11 @@ export function SizeWeight() {
           })}
         </View>
 
-        {/* Weight control */}
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>APPROX. WEIGHT</Text>
-          <View style={styles.weightRow}>
-            <Pressable
-              onPress={decrement}
-              style={({ pressed }) => [styles.weightBtn, pressed && styles.weightBtnPressed]}
-              accessibilityRole="button"
-              accessibilityLabel="Decrease weight">
-              <MaterialIcons name="remove" size={22} color={COLORS.surface} />
-            </Pressable>
-            <View style={styles.weightValue}>
-              <Text style={styles.weightNumber}>{weight.toFixed(1)}</Text>
-              <Text style={styles.weightUnit}>KG</Text>
-            </View>
-            <Pressable
-              onPress={increment}
-              style={({ pressed }) => [styles.weightBtn, pressed && styles.weightBtnPressed]}
-              accessibilityRole="button"
-              accessibilityLabel="Increase weight">
-              <MaterialIcons name="add" size={22} color={COLORS.surface} />
-            </Pressable>
-          </View>
-        </View>
-
         {/* Suggested vehicle */}
         <View style={styles.vehicle}>
           <MaterialIcons name="electric-moped" size={24} color={COLORS.primary} />
           <Text style={styles.vehicleText}>
-            Suggested vehicle: <Text style={styles.vehicleBold}>Electric scooter</Text>
+            Suggested vehicle: <Text style={styles.vehicleBold}>Electric bike</Text>
           </Text>
         </View>
 
@@ -290,45 +266,6 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     color: COLORS.onSurfaceVariant,
     marginBottom: 8,
-  },
-  weightRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 28,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(206, 198, 173, 0.2)',
-    backgroundColor: COLORS.surfaceContainerLow,
-  },
-  weightBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 999,
-    backgroundColor: COLORS.onSurface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  weightBtnPressed: {
-    transform: [{ scale: 0.95 }],
-  },
-  weightValue: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 6,
-  },
-  weightNumber: {
-    fontSize: 48,
-    lineHeight: 50,
-    fontWeight: '800',
-    color: COLORS.onSurface,
-  },
-  weightUnit: {
-    fontSize: 18,
-    fontWeight: '600',
-    letterSpacing: 1,
-    color: COLORS.onSurfaceVariant,
-    marginBottom: 6,
   },
   vehicle: {
     flexDirection: 'row',
